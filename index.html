@@ -38,7 +38,7 @@ a{color:inherit}
 .card .go{display:inline-flex;align-items:center;min-height:48px;margin-top:18px;padding:0 24px;border-radius:6px;background:var(--brown);color:#fff;font-weight:700}
 @media(min-width:760px){.card{grid-template-columns:3fr 2fr;gap:40px;align-items:center}.card h2{font-size:36px}#home .top .in{padding-block:72px 60px}}
 
-/* 공부 요청 남기기: 구글 폼으로 저장 */
+/* 공부 요청 남기기: Web3Forms가 메일로 전달 */
 .ask{background:var(--cream);padding:40px 0 48px;text-align:center}
 .ask p{margin:0 0 18px;font-size:20px;font-weight:700;line-height:1.55;letter-spacing:-.02em}
 .ask button{font:inherit;font-weight:700;min-height:52px;padding:0 32px;border:0;border-radius:6px;background:var(--brown);color:#fff;cursor:pointer}
@@ -96,7 +96,7 @@ tbody th{width:24%}
   <div id="v-pdf" class="pdf" hidden><a id="dl" download>PDF 파일 받기</a><p>페이지를 누르면 크게 볼 수 있어요.</p><div id="pages"></div></div>
 </div>
 
-<section class="ask" id="ask" hidden><div class="in"><p>다 같이 공부해요!!<br>더 필요하신거나 공부 원하는 거 잇으면 남겨줘요!</p><button id="ask-open" type="button" aria-expanded="false">남기기</button><form id="ask-form" hidden><textarea id="ask-text" aria-label="남길 내용" maxlength="1000" required></textarea><button id="ask-send">보내기</button></form><output id="ask-msg"></output></div></section>
+<section class="ask" id="ask" hidden><div class="in"><p>다 같이 공부해요!!<br>더 필요하신거나 공부 원하는 거 잇으면 남겨줘요!</p><button id="ask-open" type="button" aria-expanded="false">남기기</button><form id="ask-form" hidden><textarea id="ask-text" aria-label="남길 내용" maxlength="1000" required></textarea><input type="checkbox" id="ask-bot" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none"><button id="ask-send">보내기</button></form><output id="ask-msg"></output></div></section>
 
 <!-- 노트 본문: 새 노트는 template 하나를 더 만들고, 아래 NOTES 맨 위에 한 줄을 추가한다 -->
 <template id="body-note-1">
@@ -155,17 +155,17 @@ $('t-read').onclick=()=>tab(false);$('t-pdf').onclick=()=>tab(true);
 $('pages').onclick=e=>e.target.closest('.page')?.classList.toggle('big');
 addEventListener('hashchange',show);show();
 
-// 남긴 글은 구글 폼 응답으로 저장된다. form = 폼 주소의 /d/e/ 뒤 아이디, entry = 질문 번호(entry.숫자)
-const ASK={form:'',entry:''};
-$('ask').hidden=!ASK.form; // 폼을 연결하기 전에는 숨긴다
+// 남긴 글은 Web3Forms가 메일로 보내 준다. 이 키는 공개돼도 되는 값이다(메일 주소는 드러나지 않는다)
+const ASK_KEY='b251034e-49a3-4e54-a831-04cb20727eb3';
+$('ask').hidden=!ASK_KEY; // 키를 넣기 전에는 숨긴다
 $('ask-open').onclick=()=>{$('ask-open').hidden=true;$('ask-msg').textContent='';$('ask-form').hidden=false;$('ask-text').focus()};
 $('ask-form').onsubmit=async e=>{
   e.preventDefault();
   const text=$('ask-text').value.trim();if(!text)return;
   $('ask-send').disabled=true;$('ask-msg').textContent='';
   try{
-    if(!ASK.form)throw 0;
-    await fetch(`https://docs.google.com/forms/d/e/${ASK.form}/formResponse`,{method:'POST',mode:'no-cors',body:new URLSearchParams({[ASK.entry]:text})});
+    const res=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:ASK_KEY,subject:'OLLY DIARY에 새 글이 왔어요',message:text,page:location.hash||'첫 화면',botcheck:$('ask-bot').checked})});
+    if(!res.ok||!(await res.json()).success)throw 0;
     $('ask-text').value='';$('ask-form').hidden=true;$('ask-open').hidden=false;$('ask-msg').textContent='보냈어요!';
   }catch{$('ask-msg').textContent='보내지 못했어요. 잠시 뒤에 다시 눌러 주세요.'}
   $('ask-send').disabled=false;
